@@ -25,13 +25,8 @@ By **Md. Nazmul Islam Rafi**, Assistant Professor, Dept. of CEE, SUST.
 
 ## Installation
 
-### Option 1: Chrome Web Store / Microsoft Edge Add-ons *(No Developer Mode Required)*
-- **Chrome / Brave:** *(Add your unlisted Chrome Web Store link here once published)* → click **Add to Chrome**.
-- **Microsoft Edge:** *(Add your Edge Add-ons link here once published)* → click **Get**.
-
-### Option 2: Load Unpacked (Developer Mode)
-1. Download the latest release zip from **Releases** (or run `npm run pack` locally) and extract it to a folder.
-2. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+1. Download `orps-marks-assistant-v*.zip` from the [Latest Release](https://github.com/ni-rafi/sust-orps-marks-assistant/releases/latest) (or build it locally with `npm run pack`) and extract it to a folder.
+2. Open `chrome://extensions` (Chrome/Brave) or `edge://extensions` (Microsoft Edge) and enable **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder (the folder containing `manifest.json`).
 4. Open an ORPS marks modal and click the **ORPS Marks Assistant** toolbar icon.
 
@@ -53,8 +48,8 @@ By **Md. Nazmul Islam Rafi**, Assistant Professor, Dept. of CEE, SUST.
 ├── sidepanel.html          # Side panel markup
 ├── sidepanel.css           # Stylesheet entrypoint (@import src/styles/*)
 ├── sidepanel.js            # Side panel event wiring & initialization
-├── icons/                  # Store icons (16, 48, 128 px)
-├── scripts/pack.mjs        # Builds clean store-ready dist/*.zip
+├── icons/                  # Extension icons (16, 48, 128 px)
+├── scripts/pack.mjs        # Builds clean extension dist/*.zip
 ├── src/
 │   ├── core/               # Pure unit-tested domain logic (parser, validator, checker, reconciler, modal-schemas)
 │   ├── content/            # Ordered GWT DOM scraper, highlighter & fill engine scripts
@@ -73,6 +68,6 @@ Requires **Node.js 18+** (zero external npm dependencies):
 # Run all unit tests
 npm test
 
-# Build a clean store-ready extension zip in dist/
+# Build the extension zip in dist/
 npm run pack
 ```
