@@ -1,6 +1,6 @@
 {
   "name": "orps-marks-assistant",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "type": "module",
   "description": "Chrome/Edge extension to validate, auto-fill, and verify SUST-ORPS marks from Excel.",

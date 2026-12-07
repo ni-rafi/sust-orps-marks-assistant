@@ -276,3 +276,49 @@ test("annotateReconciliationHighlights marks skipped-diff tooltips clearly", () 
   assert.equal(annotated[0].tooltip, "Present match");
   assert.equal(annotated[1].tooltip, "Mid-Sem MISMATCH (Skipped — Overwrite OFF)");
 });
+
+test("detectUnexpectedChanges flags a student whose Reg No disappeared from Previous Students after fill", () => {
+  const beforeCtx = {
+    students: [
+      {
+        regNo: "2020333015",
+        tableId: "previous",
+        tableLabel: "Previous Students",
+        rowIndex: 0,
+        values: { submittedMark: "" }
+      },
+      {
+        regNo: "2024333001",
+        tableId: "regular",
+        tableLabel: "Regular Students",
+        rowIndex: 0,
+        values: { submittedMark: "" }
+      }
+    ]
+  };
+  const beforeSnapshot = capturePageSnapshot(beforeCtx);
+  const targetedCellKeys = new Set([
+    makeCellKey("previous", "2020333015", "submittedMark"),
+    makeCellKey("regular", "2024333001", "submittedMark")
+  ]);
+
+  const afterCtx = {
+    students: [
+      {
+        regNo: "2024333001",
+        tableId: "regular",
+        tableLabel: "Regular Students",
+        rowIndex: 0,
+        values: { submittedMark: "22" }
+      }
+    ]
+  };
+
+  const unexpected = detectUnexpectedChanges(beforeSnapshot, afterCtx, targetedCellKeys);
+  assert.equal(unexpected.length, 1);
+  assert.equal(unexpected[0].tableId, "previous");
+  assert.equal(unexpected[0].regNo, "2020333015");
+  assert.equal(unexpected[0].colKey, "regNo");
+  assert.equal(unexpected[0].beforeValue, "2020333015");
+  assert.equal(unexpected[0].afterValue, "(missing)");
+});

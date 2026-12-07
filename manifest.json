@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ORPS Marks Assistant",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "Md. Nazmul Islam Rafi, Assistant Professor, Dept. of CEE, SUST",
   "description": "Validate, auto-fill, and verify SUST-ORPS Attendance/Performance, Final Exam, and Tabulation marks from Excel.",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage"],

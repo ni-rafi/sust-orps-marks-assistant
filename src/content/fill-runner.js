@@ -102,10 +102,19 @@
           continue;
         }
 
+        const regColIndex = ns.getRegColIndexForGrid(match.gridObj, found?.modalType);
+        if (regColIndex !== null && item.cellIndex === regColIndex) {
+          failed++;
+          failures.push({ ...item, reason: "Refused to edit Registration No. column" });
+          emitProgress(i + 1, total, passNumber, maxPasses, item, "protected_reg_col", ns.extractCellRawValue(cell));
+          continue;
+        }
+
         cell.scrollIntoView({ behavior: "auto", block: "nearest" });
         await new Promise((resolve) => requestAnimationFrame(resolve));
 
-        let editor = forceCleanBlur ? null : ns.findEditorOverlappingCell(cell);
+        const isPreviousTable = item.tableId === "previous";
+        let editor = (forceCleanBlur || isPreviousTable) ? null : ns.findEditorOverlappingCell(cell);
         if (!editor) {
           const blurred = ns.blurStrayGridEditor(found?.modalRoot, false);
           if (blurred > 0) await ns.sleep(60);
@@ -129,7 +138,9 @@
           continue;
         }
 
-        await ns.commitEditorValue(editor, item.targetValue);
+        await ns.commitEditorValue(editor, item.targetValue, {
+          commitKey: isPreviousTable ? "Enter" : "Tab"
+        });
         const commitResult = await waitForCellCommit(item, speed.commitTimeoutMs, speed.pollIntervalMs);
 
         if (commitResult.ok) {

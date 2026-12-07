@@ -442,3 +442,16 @@ test("buildContextKey isolates by modalType, courseCode, semester, subjectPart, 
     tabCee201
   );
 });
+
+test("editor-driver and fill-runner use Enter commit for Previous Students, protect Reg No column, and avoid Escape", () => {
+  const editorSrc = fs.readFileSync(path.join(rootDir, "src/content/editor-driver.js"), "utf8");
+  const runnerSrc = fs.readFileSync(path.join(rootDir, "src/content/fill-runner.js"), "utf8");
+
+  assert.match(editorSrc, /commitKey === "Enter"/);
+  assert.match(editorSrc, /keyCode:\s*13/);
+  assert.match(editorSrc, /isInputOverRegNoCell/);
+  assert.doesNotMatch(editorSrc, /"Escape"/);
+  assert.match(runnerSrc, /item\.tableId === "previous"/);
+  assert.match(runnerSrc, /commitKey:\s*isPreviousTable \? "Enter" : "Tab"/);
+  assert.match(runnerSrc, /protected_reg_col/);
+});

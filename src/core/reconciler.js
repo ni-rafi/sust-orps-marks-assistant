@@ -72,6 +72,29 @@ export function detectUnexpectedChanges(beforeSnapshot, afterPageContext, target
   const unexpected = [];
   if (!beforeSnapshot) return unexpected;
 
+  const afterStudentKeys = new Set(
+    (afterPageContext?.students || []).map((st) => `${st.tableId ?? ""}::${st.regNo ?? ""}`)
+  );
+  const checkedBeforeStudents = new Set();
+
+  for (const entry of beforeSnapshot.values()) {
+    const studentKey = `${entry.tableId ?? ""}::${entry.regNo ?? ""}`;
+    if (checkedBeforeStudents.has(studentKey)) continue;
+    checkedBeforeStudents.add(studentKey);
+
+    if (!afterStudentKeys.has(studentKey)) {
+      unexpected.push({
+        regNo: entry.regNo,
+        tableId: entry.tableId,
+        tableLabel: entry.tableLabel,
+        rowIndex: entry.rowIndex,
+        colKey: "regNo",
+        beforeValue: entry.regNo,
+        afterValue: "(missing)"
+      });
+    }
+  }
+
   for (const st of afterPageContext?.students || []) {
     for (const [colKey, rawVal] of Object.entries(st.values || {})) {
       const key = makeCellKey(st.tableId, st.regNo, colKey);

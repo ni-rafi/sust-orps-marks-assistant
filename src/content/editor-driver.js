@@ -111,11 +111,49 @@
     target.dispatchEvent(evt);
   }
 
+  ns.getRegColIndexForGrid = function getRegColIndexForGrid(gridObj, modalType) {
+    if (!gridObj?.headerInfo?.leafHeaders) return null;
+    const regHeader = gridObj.headerInfo.leafHeaders.find((h) =>
+      /reg(istration)?\.?\s*no\.?/i.test(h.text)
+    );
+    return regHeader ? regHeader.index : modalType === "tabulation" ? 2 : null;
+  };
+
+  function isInputOverRegNoCell(inp) {
+    if (!inp || typeof ns.findVisibleModalGrids !== "function") return false;
+    const found = ns.findVisibleModalGrids();
+    if (!found) return false;
+    const inpRect = inp.getBoundingClientRect();
+    const cx = inpRect.left + inpRect.width / 2;
+    const cy = inpRect.top + inpRect.height / 2;
+
+    for (const gridObj of found.grids) {
+      const regColIndex = ns.getRegColIndexForGrid(gridObj, found.modalType);
+      if (regColIndex === null) continue;
+      const rows = gridObj.gridEl.querySelectorAll("div.MDUB table.MKIC tr.MMIC");
+      for (const tr of rows) {
+        const regCell = ns.getCellByIndex(tr, regColIndex);
+        if (!regCell) continue;
+        const r = regCell.getBoundingClientRect();
+        if (cx >= r.left - 6 && cx <= r.right + 6 && cy >= r.top - 6 && cy <= r.bottom + 6) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   ns.blurStrayGridEditor = function blurStrayGridEditor(modalRoot, forceNeutralClick = false) {
     const scope = modalRoot || document;
     const candidates = Array.from(
       scope.querySelectorAll('input[type="text"], input:not([type]), textarea')
-    ).filter((inp) => !isExcludedControlInput(inp) && ns.isElementVisible(inp) && inp.offsetWidth >= 20);
+    ).filter(
+      (inp) =>
+        !isExcludedControlInput(inp) &&
+        ns.isElementVisible(inp) &&
+        inp.offsetWidth >= 20 &&
+        !isInputOverRegNoCell(inp)
+    );
 
     for (const inp of candidates) {
       inp.dispatchEvent(new FocusEvent("blur", { bubbles: false, cancelable: false }));
@@ -132,7 +170,7 @@
     return candidates.length;
   };
 
-  ns.commitEditorValue = async function commitEditorValue(input, targetValue) {
+  ns.commitEditorValue = async function commitEditorValue(input, targetValue, options = {}) {
     await ns.sleep(160);
 
     input.focus();
@@ -159,12 +197,25 @@
 
     await ns.sleep(50);
 
-    dispatchKeyEvent(input, "keydown", { key: "Tab", code: "Tab", keyCode: 9 });
-    dispatchKeyEvent(input, "keypress", { key: "Tab", code: "Tab", keyCode: 9 });
-    dispatchKeyEvent(input, "keyup", { key: "Tab", code: "Tab", keyCode: 9 });
+    const commitKey = options.commitKey === "Enter" ? "Enter" : "Tab";
+    if (commitKey === "Enter") {
+      dispatchKeyEvent(input, "keydown", { key: "Enter", code: "Enter", keyCode: 13 });
+      dispatchKeyEvent(input, "keypress", { key: "Enter", code: "Enter", keyCode: 13 });
+      dispatchKeyEvent(input, "keyup", { key: "Enter", code: "Enter", keyCode: 13 });
+      await ns.sleep(40);
+      if (document.contains(input) && ns.isElementVisible(input)) {
+        input.dispatchEvent(new FocusEvent("blur", { bubbles: false, cancelable: false }));
+        input.dispatchEvent(new FocusEvent("focusout", { bubbles: true, cancelable: false }));
+        input.blur();
+      }
+    } else {
+      dispatchKeyEvent(input, "keydown", { key: "Tab", code: "Tab", keyCode: 9 });
+      dispatchKeyEvent(input, "keypress", { key: "Tab", code: "Tab", keyCode: 9 });
+      dispatchKeyEvent(input, "keyup", { key: "Tab", code: "Tab", keyCode: 9 });
 
-    input.dispatchEvent(new FocusEvent("blur", { bubbles: false, cancelable: false }));
-    input.dispatchEvent(new FocusEvent("focusout", { bubbles: true, cancelable: false }));
-    input.blur();
+      input.dispatchEvent(new FocusEvent("blur", { bubbles: false, cancelable: false }));
+      input.dispatchEvent(new FocusEvent("focusout", { bubbles: true, cancelable: false }));
+      input.blur();
+    }
   };
 })();
