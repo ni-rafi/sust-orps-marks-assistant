@@ -1,0 +1,14 @@
+# Build & packaging outputs
+dist/
+*.crx
+*.pem
+*.zip
+
+# Dependencies & OS artifacts
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Local saved ORPS page snapshots (never commit real student data)
+*_files/
+SUST-ORPS*

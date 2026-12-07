@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORPS Marks AutoFill &amp; Checker</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-main">
+        <div class="topbar-title">
+          <h1>ORPS Marks Assistant</h1>
+          <span id="modalBadge" class="badge badge-neutral">Scanning...</span>
+        </div>
+        <div class="author-brand">
+          <span class="author-name">By Md. Nazmul Islam Rafi</span>
+          <span class="author-affil">Assistant Professor &middot; Dept. of CEE, SUST</span>
+        </div>
+      </div>
+      <button id="refreshContextBtn" class="btn btn-secondary btn-sm" title="Reload ORPS modal data from active tab">
+        Refresh
+      </button>
+    </header>
+
+    <!-- Live ORPS Context Card -->
+    <section id="contextCard" class="card context-card">
+      <div id="contextEmpty" class="muted-note">
+        Open an ORPS Attendance/Performance, Final Exam, or Tabulation marks modal, then click <strong>Refresh</strong>.
+      </div>
+      <div id="contextDetails" class="hidden">
+        <div class="course-title-row">
+          <strong id="courseCodeLabel"></strong>
+          <span id="courseTitleLabel" class="course-title-text"></span>
+        </div>
+        <div id="courseSubMeta" class="sub-meta"></div>
+        <div id="totalsChips" class="chips-row"></div>
+        <div class="context-controls">
+          <label class="inline-label" for="tableFilterSelect">Scope:</label>
+          <select id="tableFilterSelect" class="select-sm"></select>
+          <span id="contextTimestamp" class="timestamp"></span>
+        </div>
+        <div id="paginationWarning" class="alert alert-warning hidden">
+          Multi-page ORPS table detected. Only students on the currently visible page are loaded.
+        </div>
+      </div>
+      <div id="contextError" class="alert alert-danger hidden"></div>
+    </section>
+
+    <!-- Engine Mode Switcher -->
+    <nav class="tabs" role="tablist">
+      <button id="tabFillBtn" class="tab-btn active" role="tab" aria-selected="true">Fill Marks</button>
+      <button id="tabCheckBtn" class="tab-btn" role="tab" aria-selected="false">Check Marks</button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- ENGINE 1: VALIDATE & FILL                                           -->
+    <!-- =================================================================== -->
+    <main id="fillPanel" class="panel">
+      <section class="card">
+        <div class="section-head">
+          <span class="section-title">1. Paste Excel Data</span>
+          <div class="head-actions">
+            <button id="fillCleanBtn" class="btn-link" type="button" title="Remove headers, page breaks, and blank lines">Clean</button>
+            <button id="fillClearBtn" class="btn-link" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div id="fillColumnsGroup" class="columns-group"></div>
+        <div id="fillColumnHint" class="column-hint">Expected columns: Reg No</div>
+
+        <textarea
+          id="fillTextarea"
+          class="excel-input"
+          placeholder="Paste tab-separated rows from Excel (header row optional)&#10;Example:&#10;2023333001&#9;27&#9;11.5&#9;4"
+        ></textarea>
+        <div class="textarea-meta">
+          <span id="fillLineCount">0 lines</span>
+          <span id="fillCleanNotice" class="clean-badge hidden"></span>
+          <span id="fillStaleNotice" class="stale-badge hidden">Edited — re-validate before fill</span>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="overwriteCheckbox" />
+            <span>Overwrite existing values</span>
+          </label>
+          <div class="speed-group">
+            <label for="speedSelect">Speed:</label>
+            <select id="speedSelect" class="select-sm">
+              <option value="fast">Fast</option>
+              <option value="normal" selected>Normal</option>
+              <option value="safe">Safe</option>
+            </select>
+          </div>
+        </div>
+        <div class="options-row options-row-compact">
+          <label class="checkbox-label">
+            <input type="checkbox" id="autoRetryCheckbox" checked />
+            <span>Auto-retry mismatches (max 3 passes)</span>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button id="validateBtn" class="btn btn-secondary" type="button">Validate Input</button>
+          <button id="startFillBtn" class="btn btn-primary" type="button" disabled>Fill &amp; Verify</button>
+          <button id="stopFillBtn" class="btn btn-danger hidden" type="button">Stop</button>
+        </div>
+      </section>
+
+      <!-- Validation Summary -->
+      <section id="validationReport" class="card hidden">
+        <div id="validationBanner" class="banner"></div>
+        <div id="validationStats" class="stats-grid"></div>
+        <div id="validationErrorsWrap" class="issues-block hidden">
+          <div class="issues-title error-text">Errors (must fix before filling)</div>
+          <ul id="validationErrorsList" class="issues-list"></ul>
+        </div>
+        <div id="validationWarningsWrap" class="issues-block hidden">
+          <div class="issues-title warning-text">Warnings</div>
+          <ul id="validationWarningsList" class="issues-list"></ul>
+        </div>
+      </section>
+
+      <!-- Live Fill Progress -->
+      <section id="fillProgressSection" class="card hidden">
+        <div class="section-head">
+          <span id="fillPhaseTitle" class="section-title">Fill Progress</span>
+          <span id="fillProgressText" class="mono-sm">0 / 0</span>
+        </div>
+        <div class="progress-track">
+          <div id="fillProgressBar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <div id="fillKeepActiveHint" class="muted-note small-tip hidden">Keep this tab active while Fill &amp; Verify is running.</div>
+        <div id="fillResultSummary" class="banner hidden"></div>
+
+        <div id="fillVerifySection" class="hidden">
+          <div id="fillVerifyPills" class="stats-grid"></div>
+          <div id="fillVerifyActions" class="action-row">
+            <button id="retryMismatchesBtn" class="btn btn-primary hidden" type="button">Retry Mismatches</button>
+            <button id="fillClearHighlightsBtn" class="btn btn-secondary" type="button">Clear Highlights</button>
+          </div>
+          <div id="fillUnexpectedWrap" class="issues-block hidden">
+            <div class="issues-title error-text">Unexpected Changes in Other Cells</div>
+            <ul id="fillUnexpectedList" class="issues-list"></ul>
+          </div>
+          <div id="fillSkippedDiffsWrap" class="issues-block hidden">
+            <div class="issues-title warning-text">Skipped Cells (Existing Value Differs — Overwrite OFF)</div>
+            <ul id="fillSkippedDiffsList" class="issues-list"></ul>
+          </div>
+          <div id="fillMismatchTableWrap" class="hidden">
+            <div class="diff-table-wrap">
+              <table class="diff-table">
+                <thead>
+                  <tr id="fillDiffTableHead"></tr>
+                </thead>
+                <tbody id="fillDiffTableBody"></tbody>
+              </table>
+            </div>
+            <div class="muted-note small-tip">Click any student row to scroll &amp; highlight it on ORPS.</div>
+          </div>
+        </div>
+
+        <details id="fillLogDetails" class="log-details">
+          <summary>Cell Activity Log</summary>
+          <ul id="fillLogList" class="log-list"></ul>
+        </details>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- ENGINE 2: CHECK AGAINST LOADED CONTEXT                              -->
+    <!-- =================================================================== -->
+    <main id="checkPanel" class="panel hidden">
+      <div id="tabulationSubTabs" class="subtabs hidden" role="tablist" aria-label="Tabulation mark sections"></div>
+
+      <section class="card">
+        <div class="section-head">
+          <span class="section-title">Paste Original Excel Values</span>
+          <div class="head-actions">
+            <button id="checkCleanBtn" class="btn-link" type="button" title="Remove headers, page breaks, and blank lines">Clean</button>
+            <button id="checkClearBtn" class="btn-link" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div id="checkColumnsGroup" class="columns-group"></div>
+        <div id="checkColumnHint" class="column-hint">Expected columns: Reg No</div>
+
+        <textarea
+          id="checkTextarea"
+          class="excel-input"
+          placeholder="Paste original Excel rows to compare against the loaded ORPS table&#10;Example:&#10;2023333001&#9;27&#9;11.5&#9;4"
+        ></textarea>
+        <div class="textarea-meta">
+          <span id="checkLineCount">0 lines</span>
+          <span id="checkCleanNotice" class="clean-badge hidden"></span>
+          <span class="muted-inline">Numeric match (8 == 8.0), blank vs 0 = mismatch</span>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="highlightToggleCheckbox" checked />
+            <span>Highlight cells on page</span>
+          </label>
+        </div>
+
+        <div class="action-row">
+          <button id="runCheckBtn" class="btn btn-primary" type="button">Check Against ORPS</button>
+          <button id="clearHighlightsBtn" class="btn btn-secondary" type="button">Clear Highlights</button>
+        </div>
+      </section>
+
+      <section id="checkResultsSection" class="card hidden">
+        <div id="checkBanner" class="banner hidden"></div>
+        <div id="checkSummaryPills" class="stats-grid"></div>
+        <div id="checkBlockErrorsWrap" class="issues-block hidden">
+          <div class="issues-title error-text">Roster / Input Issues (fix before checking)</div>
+          <ul id="checkBlockErrorsList" class="issues-list"></ul>
+        </div>
+        <div id="checkParseIssues" class="issues-block hidden">
+          <div class="issues-title warning-text">Input Notes</div>
+          <ul id="checkParseIssuesList" class="issues-list"></ul>
+        </div>
+
+        <div id="checkDetailsWrap">
+          <div class="filter-bar">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="mismatch">Mismatches</button>
+            <button class="filter-btn" data-filter="match">Matches</button>
+            <button class="filter-btn" data-filter="missing">Missing / Extra</button>
+          </div>
+
+          <div class="diff-table-wrap">
+            <table class="diff-table">
+              <thead>
+                <tr id="diffTableHead"></tr>
+              </thead>
+              <tbody id="diffTableBody"></tbody>
+            </table>
+          </div>
+          <div class="muted-note small-tip">Click any ORPS student row to scroll &amp; highlight it on the page.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
